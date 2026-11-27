@@ -1,7 +1,6 @@
 import {
   ArrowUp,
   Brain,
-  ChevronDown,
   CodeXml,
   Copy,
   MessageSquare,
@@ -25,17 +24,24 @@ const followupAnswer =
   'When one hemisphere tilts toward the Sun, the other tilts away.'
 const wordCount = answer.split(' ').length
 const followupWordCount = followupAnswer.split(' ').length
-const originalModel = { name: 'GPT-4o Mini', id: 'gpt-4o-mini', icon: provider }
+const originalModel = {
+  name: 'GPT-4o Mini',
+  id: 'gpt-4o-mini',
+  icon: provider,
+  discount: '83.29%',
+}
 const nextModel = {
-  name: 'DeepSeek V4.1 Flash',
-  id: 'deepseek-v4.1-flash',
+  name: 'DeepSeek V3.2',
+  id: 'deepseek-v3.2',
   icon: deepseek,
+  discount: '76.19%',
 }
 type Scene = {
   draft: string
   sent: boolean
   words: number
   open: boolean
+  labOpen: boolean
   hovered: boolean
   scrub: number | null
   switched: boolean
@@ -47,6 +53,7 @@ const start: Scene = {
   sent: false,
   words: 0,
   open: false,
+  labOpen: false,
   hovered: false,
   scrub: null,
   switched: false,
@@ -81,7 +88,11 @@ async function script(act: Act<Scene>) {
   act.mark('picker')
   await act.click('model')
   await act.set({ open: true })
-  await act.wait(480)
+  await act.wait(370)
+  await act.move('deepseek-lab')
+  await act.wait(220)
+  await act.set({ labOpen: true })
+  await act.wait(370)
   act.mark('scroll-models')
   await act.scroll('models', 'deepseek-option', { duration: 820, offset: 41 })
   await act.wait(330)
@@ -111,7 +122,7 @@ async function script(act: Act<Scene>) {
   await act.move({ at: 'deepseek-option', x: 0.32, y: 0.5 })
   await act.set({ hovered: false, scrub: null })
   await act.click({ at: 'deepseek-option', x: 0.32, y: 0.5 })
-  await act.set({ open: false, switched: true })
+  await act.set({ open: false, labOpen: false, switched: true })
   await act.wait(350)
   act.mark('follow-up')
   await act.click('draft')
@@ -217,6 +228,7 @@ export default function URouterChat() {
                   data-target="model"
                   data-cursor="hand"
                   data-open={s.open || undefined}
+                  data-deepseek={s.switched || undefined}
                 >
                   <img
                     src={model.icon}
@@ -224,12 +236,15 @@ export default function URouterChat() {
                     alt=""
                   />
                   {model.name}
-                  <ChevronDown />
+                  <span className="ur-model-discount">
+                    {model.discount} off
+                  </span>
                 </span>
                 {compact && newChat}
               </header>
               <Picker
                 open={s.open}
+                expanded={s.labOpen}
                 hovered={s.hovered}
                 compact={compact}
                 scrub={s.scrub}

@@ -37,7 +37,7 @@ async function render(browser, url, width, height, name) {
     let resetFrame
     const milestones = new Set()
     // Four virtual frames per export frame preserve cursor and layout timing at 60 Hz.
-    for (let frame = 0; frame < 360; frame++) {
+    for (let frame = 0; frame < 420; frame++) {
       const state = await page.evaluate(async () => {
         await window.captureClock.step(4)
         return {
@@ -64,7 +64,7 @@ async function render(browser, url, width, height, name) {
         milestones.add('scroll')
       if (state.mark === 'price-history' && state.history)
         milestones.add('history')
-      if (state.followup && state.selected === 'deepseek-v4.1-flash')
+      if (state.followup && state.selected === 'deepseek-v3.2')
         milestones.add('follow-up')
       if (
         state.followup &&

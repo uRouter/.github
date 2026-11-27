@@ -18,15 +18,13 @@
 <p align="center">
   <a href="https://urouter.net">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat-mobile.png?v=model-picker">
-      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat.png?v=model-picker">
-      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat-mobile.gif?v=model-picker">
-      <img src="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat.gif?v=model-picker" alt="A uRouter chat about the seasons starts with GPT-4o Mini, then scrolls through the model picker, previews DeepSeek V4.1 Flash pricing, and switches to DeepSeek for a follow-up." width="840">
+      <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat-mobile.png?v=picker-parity">
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat.png?v=picker-parity">
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat-mobile.gif?v=picker-parity">
+      <img src="https://raw.githubusercontent.com/uRouter/.github/main/profile/assets/chat.gif?v=picker-parity" alt="A uRouter chat about the seasons starts with GPT-4o Mini, then scrolls through the DeepSeek model list, previews DeepSeek V3.2 pricing, and switches to DeepSeek for a follow-up." width="840">
     </picture>
   </a>
 </p>
-
-<p align="center"><sub>Illustrative pricing, spend, and savings. <a href="https://urouter.net/developers/catalog/models">See live pricing</a>.</sub></p>
 
 ## Build with uRouter
 

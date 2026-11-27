@@ -1,58 +1,88 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Check,
-  ChevronsUpDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
+  Expand,
+  Filter,
+  Gauge,
+  Infinity as InfinityIcon,
   List,
-  Search,
-  Settings2,
+  ListFilter,
+  ShieldOff,
   SlidersHorizontal,
+  Star,
+  Timer,
+  Workflow,
 } from 'lucide-react'
-import { Popover, Roll, Row, Scroll } from '../../kit'
+import type { CSSProperties, ReactNode } from 'react'
+import { Popover, Scroll } from '../../kit'
+import abliteration from './abliteration-ai.svg'
+import aion from './aionlabs-color.svg'
 import anthropic from './anthropic.svg'
+import bytedance from './bytedance-color.svg'
+import cohere from './cohere-color.svg'
 import deepseek from './deepseek.svg'
+import elorian from './elorian.svg'
+import fireworks from './fireworks-color.svg'
 import google from './google-color.svg'
+import liquid from './liquid.svg'
+import meta from './meta-color.svg'
+import minimax from './minimax-color.svg'
 import openai from './openai.svg'
 import qwen from './qwen-color.svg'
+import xai from './xai.svg'
 import './picker.css'
 
-const marks = { anthropic, deepseek, google, openai, qwen }
-const featuredDiscount = 86
+const labs = [
+  ['OpenAI', openai, true],
+  ['Anthropic', anthropic, true],
+  ['Google', google],
+  ['DeepSeek', deepseek],
+  ['Alibaba', qwen],
+  ['Meta', meta],
+  ['xAI', xai, true],
+  ['Abliteration AI', abliteration, true],
+  ['Aion Labs', aion],
+  ['ByteDance Seed', bytedance],
+  ['Cohere', cohere],
+  ['Elorian', elorian, true],
+  ['Fireworks', fireworks],
+  ['LiquidAI', liquid],
+  ['MiniMax', minimax],
+] as const
 
-// Fixed examples for the illustration. The production picker reads live offers.
+// A snapshot of the public catalog and anonymous picker taken on 2026-11-27.
+const featuredDiscount = 76.19
 const models = [
-  { name: 'GPT-4o Mini', creator: 'openai', discount: 46, selected: true },
-  { name: 'Claude Sonnet 4.6', creator: 'anthropic', discount: 61 },
-  { name: 'Gemini 3.1 Pro', creator: 'google', discount: 58 },
-  { name: 'GPT 5 Mini', creator: 'openai', discount: 73 },
-  { name: 'Claude Haiku 4.5', creator: 'anthropic', discount: 66 },
-  { name: 'Gemini 3.6 Flash', creator: 'google', discount: 74 },
-  { name: 'DeepSeek V4 Pro', creator: 'deepseek', discount: 77 },
-  {
-    name: 'DeepSeek V4.1 Flash',
-    creator: 'deepseek',
-    discount: featuredDiscount,
-    featured: true,
-  },
-  { name: 'Qwen 3.6 27B', creator: 'qwen', discount: 71 },
-  { name: 'Gemini 3.5 Flash Lite', creator: 'google', discount: 63 },
-  { name: 'Claude Sonnet 4.5', creator: 'anthropic', discount: 69 },
-  { name: 'GPT-4.1', creator: 'openai', discount: 55 },
-] satisfies {
-  name: string
-  creator: keyof typeof marks
-  discount: number
-  selected?: boolean
-  featured?: boolean
-}[]
+  ['DeepSeek V4.1 Flash', 'Sign-up required'],
+  ['DeepSeek V4.1 Flash 1017', 'Sign-up required'],
+  ['DeepSeek V4.1 Flash 1017 Uncensored', '$0.335407 min'],
+  ['DeepSeek V4.1 Flash Uncensored', '$0.351437 min'],
+  ['DeepSeek V4 Pro', '$1.369125 min'],
+  ['DeepSeek V4 Pro 0813', '$1.400341 min'],
+  ['DeepSeek V4 Flash', 'Sign-up required'],
+  ['DeepSeek V4 Flash (Venice private)', 'Sign-up required'],
+  ['DeepSeek V4 Flash 0731', 'Sign-up required'],
+  ['DeepSeek V4 Flash 0731 Fast', '$0.352868 min'],
+  ['DeepSeek: DeepSeek V4 Flash Vision Exp', 'Sign-up required'],
+  ['DeepSeek V3.2', featuredDiscount],
+  ['DeepSeek V3.1', 75.25],
+] as const
 
 const recentDiscounts = [
-  56, 58, 67, 65, 79, 74, 72, 82, 79, 71, 81, 91, 79, 82, 87, 85, 88, 83,
+  82.88, 82.96, 83.63, 83.31, 83.07, 80.75, 81.21, 79.37, 80.53, 81, 80.92,
+  81.19, 82.16, 81.99, 80.47, 81.09, 81.01, 81.1, 82.41, 80.75, 81.47, 77.88,
+  79.75, 81.58,
 ]
-const plotStep = 16
-const plotFloor = 46
-const plotWidth = plotStep * recentDiscounts.length
+const plotStep = 288 / recentDiscounts.length
+const plotFloor = 118
+
+function discountColor(value: number): CSSProperties {
+  const successMix = (Math.min(99, value) / 99 - 0.5) * 200
+  return { color: `color-mix(in oklch, #f59e0b, #6ee7b7 ${successMix}%)` }
+}
 
 function PriceHistory({ scrub }: { scrub: number | null }) {
   const active =
@@ -65,157 +95,231 @@ function PriceHistory({ scrub }: { scrub: number | null }) {
             Math.floor(scrub * recentDiscounts.length),
           ),
         )
-  const sampleX = active === null ? null : plotStep * (active + 0.5)
   const discount = active === null ? featuredDiscount : recentDiscounts[active]
 
   return (
     <>
       <div className="ur-price-identity">
         <img src={deepseek} alt="" />
-        <span>DeepSeek V4.1 Flash</span>
+        <code>deepseek-v3.2</code>
         <Copy aria-hidden="true" />
+        <Star aria-hidden="true" />
       </div>
       <div className="ur-price-body">
-        <div className="ur-price-summary">
-          <div className="ur-price-discount">
-            <span>{active === null ? 'Discount' : 'Observed discount'}</span>
-            <strong>
-              <Roll>{`${discount}%`}</Roll>
-            </strong>
-          </div>
-          <div className="ur-price-liquidity">
-            <span>Available liquidity</span>
-            <strong>$3.2K</strong>
-          </div>
-        </div>
-        <div className="ur-price-caption">Recent paid discounts</div>
-        <div
+        <dl className="ur-price-summary">
+          <dt>{active === null ? 'Discount' : 'Observed discount'}</dt>
+          <dd className="ur-price-value" style={discountColor(discount)}>
+            {discount}%
+          </dd>
+          <dt>Available liquidity</dt>
+          <dd className="ur-price-liquidity">
+            $7.4K + <InfinityIcon aria-label="Uncapped" />
+          </dd>
+          <dt>Minimum credit</dt>
+          <dd className="ur-price-minimum">$0.043157</dd>
+        </dl>
+        <svg
           className="ur-price-plot"
           data-target="history-point"
           data-cursor="crosshair"
+          viewBox="0 0 288 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
         >
-          <svg
-            viewBox={`0 0 ${plotWidth} 48`}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
+          <path d={`M0 ${plotFloor}H288`} opacity=".12" />
+          {recentDiscounts.map((value, index) => {
+            const height = value * 0.84
+            return (
+              <rect
+                key={index}
+                x={plotStep * (index + 0.14)}
+                y={plotFloor - height}
+                width={plotStep * 0.72}
+                height={height}
+                rx="1"
+                fill="currentColor"
+                style={discountColor(value)}
+                opacity={active === null ? 0.24 : active === index ? 0.8 : 0.12}
+              />
+            )
+          })}
+          {active !== null && (
             <path
-              className="ur-price-baseline"
-              d={`M0 ${plotFloor + 0.5}H${plotWidth}`}
+              d={`M${plotStep * (active + 0.5)} 0V120`}
+              strokeDasharray="2 3"
+              opacity=".35"
             />
-            {recentDiscounts.map((value, index) => {
-              const height = Math.round(value * 0.46)
-              return (
-                <rect
-                  key={index}
-                  x={index * plotStep + 3}
-                  y={plotFloor - height}
-                  width="10"
-                  height={height}
-                  rx="2"
-                  data-sample={active === index || undefined}
-                />
-              )
-            })}
-            {sampleX !== null && (
-              <path className="ur-price-guide" d={`M${sampleX} 0V48`} />
-            )}
-          </svg>
+          )}
+        </svg>
+        <div className="ur-price-metrics">
+          <span>
+            <Expand aria-hidden="true" /> 160k
+          </span>
+          <span>
+            <Gauge aria-hidden="true" /> 29.8 tok/s
+          </span>
+          <span>
+            <Timer aria-hidden="true" /> 1.67s
+          </span>
+          <span>
+            <ArrowDownToLine aria-hidden="true" /> $0.061906/m
+          </span>
+          <span>
+            <ArrowUpFromLine aria-hidden="true" /> $0.090478/m
+          </span>
         </div>
-      </div>
-      <div className="ur-price-rates">
-        <span>
-          <ArrowDownToLine aria-hidden="true" /> Input $0.21
-        </span>
-        <span>
-          <ArrowUpFromLine aria-hidden="true" /> Output $0.78
-        </span>
-        <span>per 1M tokens</span>
       </div>
     </>
   )
 }
 
+function LabRow({
+  title,
+  icon,
+  featured = false,
+  active = false,
+  shortcut = false,
+}: {
+  title: string
+  icon: ReactNode
+  featured?: boolean
+  active?: boolean
+  shortcut?: boolean
+}) {
+  return (
+    <div
+      className="ur-catalog-row ur-lab-row"
+      data-shortcut={shortcut || undefined}
+      data-active={active || undefined}
+      data-target={featured ? 'deepseek-lab' : undefined}
+      data-cursor={featured ? 'hand' : undefined}
+    >
+      {icon}
+      <span className="ur-catalog-label">{title}</span>
+      <ChevronRight className="ur-catalog-chevron" aria-hidden="true" />
+    </div>
+  )
+}
+
 export function Picker({
   open,
+  expanded = false,
   hovered,
   compact,
   scrub = null,
 }: {
   open: boolean
+  expanded?: boolean
   hovered: boolean
   compact: boolean
   scrub?: number | null
 }) {
-  const preview = open && hovered
+  const drilldown = open && expanded
+  const preview = drilldown && hovered
 
   return (
     <div className="ur-catalog" data-compact={compact || undefined}>
       <Popover show={open} className="ur-catalog-menu" aria-hidden={!open}>
         <div className="ur-catalog-search">
-          <Search aria-hidden="true" />
-          <span>Search text models…</span>
-          <SlidersHorizontal aria-hidden="true" />
-        </div>
-        <div className="ur-catalog-tools">
-          <span>
-            <List aria-hidden="true" /> All models
+          <span>Search 213 language models...</span>
+          <span className="ur-catalog-control">
+            <Filter aria-hidden="true" />
+            <small>1</small>
           </span>
-          <ChevronsUpDown aria-hidden="true" />
-          <Settings2 aria-hidden="true" />
         </div>
-        <Scroll
-          name="models"
-          className="ur-catalog-list"
-          data-target="picker-scroll"
-        >
-          {models.map((model) => (
-            <Row
-              key={model.name}
-              className="ur-catalog-row"
-              pad={8}
-              selected={model.selected}
-              data-preview={(model.featured && preview) || undefined}
-              data-target={model.featured ? 'deepseek-option' : undefined}
-              data-cursor={model.featured ? 'hand' : undefined}
-              lead={
-                <img
-                  src={marks[model.creator]}
-                  alt=""
-                  data-creator={model.creator}
-                />
+        <div className="ur-catalog-labs">
+          <LabRow
+            title="View all"
+            icon={<List aria-hidden="true" />}
+            shortcut
+          />
+          <LabRow
+            title="View uncensored"
+            icon={<ShieldOff aria-hidden="true" />}
+            shortcut
+          />
+          <hr />
+          {labs.map(([name, icon, monochrome]) => (
+            <LabRow
+              key={name}
+              title={name}
+              icon={
+                <img src={icon} alt="" data-invert={monochrome || undefined} />
               }
-              title={
-                <>
-                  {model.name}
-                  {model.selected && <Check aria-hidden="true" />}
-                </>
-              }
-              meta={
-                <span
-                  className="ur-catalog-discount"
-                  data-tone={
-                    model.discount >= 75
-                      ? 'green'
-                      : model.discount >= 60
-                        ? 'lime'
-                        : 'amber'
-                  }
-                  data-target={model.featured ? 'deepseek-price' : undefined}
-                  data-cursor={model.featured ? 'pointer' : undefined}
-                >
-                  {model.discount}% off
-                </span>
-              }
+              featured={name === 'DeepSeek'}
+              active={name === 'DeepSeek' && drilldown}
             />
           ))}
+        </div>
+        <div className="ur-catalog-balances">
+          <span>
+            Free chat usage <b>(Reset)</b>
+          </span>
+          <span>$0.10</span>
+          <span>
+            Credit balance <b>(Top-up)</b>
+          </span>
+          <span>$0.00</span>
+        </div>
+      </Popover>
+
+      <Popover
+        show={drilldown}
+        className="ur-catalog-drilldown"
+        aria-hidden={!drilldown}
+      >
+        {compact && (
+          <div className="ur-catalog-back">
+            <ChevronLeft aria-hidden="true" />
+            Back
+          </div>
+        )}
+        <div className="ur-catalog-search">
+          <span>Search 13 DeepSeek models...</span>
+          <span className="ur-catalog-control">
+            <SlidersHorizontal aria-hidden="true" />
+          </span>
+          <span className="ur-catalog-control">
+            <ListFilter aria-hidden="true" />
+            <Workflow className="ur-catalog-sort" aria-hidden="true" />
+          </span>
+        </div>
+        <Scroll name="models" className="ur-catalog-list">
+          {models.map(([name, headline]) => {
+            const featured = name === 'DeepSeek V3.2'
+            return (
+              <div
+                key={name}
+                className="ur-catalog-row ur-model-row"
+                data-active={(featured && preview) || undefined}
+                data-funded={typeof headline === 'number' || undefined}
+                data-target={featured ? 'deepseek-option' : undefined}
+                data-cursor={featured ? 'hand' : undefined}
+              >
+                <img src={deepseek} alt="" />
+                <span className="ur-catalog-label">{name}</span>
+                {typeof headline === 'number' ? (
+                  <span
+                    className="ur-catalog-discount"
+                    data-target={featured ? 'deepseek-price' : undefined}
+                    data-cursor={featured ? 'pointer' : undefined}
+                    style={discountColor(headline)}
+                  >
+                    {headline}% off
+                  </span>
+                ) : (
+                  <span className="ur-catalog-minimum">{headline}</span>
+                )}
+              </div>
+            )
+          })}
         </Scroll>
       </Popover>
+
       <Popover
         show={preview}
-        origin={compact ? 'top right' : 'top left'}
         className="ur-catalog-preview"
-        data-preview={preview || undefined}
+        origin={compact ? 'top right' : 'top left'}
         aria-hidden={!preview}
       >
         <PriceHistory scrub={scrub} />
