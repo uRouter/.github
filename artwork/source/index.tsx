@@ -10,18 +10,57 @@ import {
   Plus,
   SquarePen,
 } from 'lucide-react'
-import { Stage, Stream, Window, type Act } from '../../kit'
+import { Stage, Stream, type Act } from '../../kit'
+import deepseek from './deepseek.svg'
 import provider from './openai.svg'
+import { Picker } from './picker'
 import wordmark from './wordmark.png'
 import './scene.css'
 
 const question = 'Why do we have seasons?'
 const answer =
   'Earth’s axis is tilted. As Earth orbits the Sun, each hemisphere takes a turn getting longer days and more direct sunlight.'
+const followup = 'Why are the seasons opposite?'
+const followupAnswer =
+  'When one hemisphere tilts toward the Sun, the other tilts away.'
 const wordCount = answer.split(' ').length
-type Scene = { draft: string; sent: boolean; words: number }
-const start: Scene = { draft: '', sent: false, words: 0 }
-const poster: Scene = { draft: '', sent: true, words: wordCount }
+const followupWordCount = followupAnswer.split(' ').length
+const originalModel = { name: 'GPT-4o Mini', id: 'gpt-4o-mini', icon: provider }
+const nextModel = {
+  name: 'DeepSeek V4.1 Flash',
+  id: 'deepseek-v4.1-flash',
+  icon: deepseek,
+}
+type Scene = {
+  draft: string
+  sent: boolean
+  words: number
+  open: boolean
+  hovered: boolean
+  scrub: number | null
+  switched: boolean
+  followupSent: boolean
+  followupWords: number
+}
+const start: Scene = {
+  draft: '',
+  sent: false,
+  words: 0,
+  open: false,
+  hovered: false,
+  scrub: null,
+  switched: false,
+  followupSent: false,
+  followupWords: 0,
+}
+const poster: Scene = {
+  ...start,
+  sent: true,
+  words: wordCount,
+  switched: true,
+  followupSent: true,
+  followupWords: followupWordCount,
+}
 
 async function script(act: Act<Scene>) {
   await act.wait(1000)
@@ -38,11 +77,86 @@ async function script(act: Act<Scene>) {
     act.put({ words })
     await act.wait(65)
   }
-  await act.wait(2900)
+  await act.wait(1600)
+  act.mark('picker')
+  await act.click('model')
+  await act.set({ open: true })
+  await act.wait(480)
+  act.mark('scroll-models')
+  await act.scroll('models', 'deepseek-option', { duration: 820, offset: 41 })
+  await act.wait(330)
+  act.mark('price-history')
+  await act.move('deepseek-price')
+  await act.wait(230)
+  await act.set({ hovered: true })
+  await act.wait(780)
+  const chart = act.rect('history-point')
+  await act.move({ at: 'history-point', x: 0.25, y: 0.56 })
+  await act.set({ scrub: 0.25 })
+  await act.move(
+    { at: 'history-point', x: 0.68, y: 0.56 },
+    {
+      duration: 640,
+      path: (progress, from, to) => ({
+        x: from.x + (to.x - from.x) * progress,
+        y: from.y,
+      }),
+      onMove: (point) => {
+        act.put({ scrub: (point.x - chart.x) / chart.width })
+      },
+    },
+  )
+  await act.wait(620)
+  act.mark('switch-model')
+  await act.move({ at: 'deepseek-option', x: 0.32, y: 0.5 })
+  await act.set({ hovered: false, scrub: null })
+  await act.click({ at: 'deepseek-option', x: 0.32, y: 0.5 })
+  await act.set({ open: false, switched: true })
+  await act.wait(350)
+  act.mark('follow-up')
+  await act.click('draft')
+  await act.type('draft', followup, { interval: 38 })
+  await act.wait(320)
+  await act.click('send')
+  await act.set({ followupSent: true, draft: '' })
+  await act.wait(360)
+  act.mark('deepseek-response')
+  for (let words = 1; words <= followupWordCount; words++) {
+    act.put({ followupWords: words })
+    await act.wait(59)
+  }
+  await act.wait(1850)
   act.mark('new-chat')
   await act.click('new-chat')
   await act.set(start)
   await act.wait(750)
+}
+
+function Reply({
+  text,
+  words,
+  complete,
+  model,
+}: {
+  text: string
+  words: number
+  complete: boolean
+  model: typeof originalModel
+}) {
+  return (
+    <div className="ur-answer">
+      <div className="ur-author">
+        <img
+          src={model.icon}
+          data-deepseek={model === nextModel || undefined}
+          alt=""
+        />
+        {model.name}
+      </div>
+      <Stream className="ur-stream" text={text} count={words} />
+      <Copy className="ur-copy" data-visible={complete || undefined} />
+    </div>
+  )
 }
 
 export default function URouterChat() {
@@ -62,6 +176,7 @@ export default function URouterChat() {
     >
       {(s, _rect, layout) => {
         const compact = layout === 'compact'
+        const model = s.switched ? nextModel : originalModel
         const newChat = (
           <span
             className="ur-icon"
@@ -72,8 +187,15 @@ export default function URouterChat() {
             <SquarePen />
           </span>
         )
-        const chat = (
-          <div className="ur-app" data-sent={s.sent || undefined}>
+        const firstComplete = s.words === wordCount
+        const followupComplete = s.followupWords === followupWordCount
+        return (
+          <div
+            className="ur-app"
+            data-sent={s.sent || undefined}
+            data-followup={s.followupSent || undefined}
+            data-selected-model={model.id}
+          >
             {!compact && (
               <aside className="ur-rail">
                 <span className="ur-icon">
@@ -90,29 +212,50 @@ export default function URouterChat() {
             )}
             <main className="ur-chat">
               <header className="ur-tools">
-                <span className="ur-model">
-                  <img src={provider} alt="" />
-                  GPT-4o Mini
+                <span
+                  className="ur-model"
+                  data-target="model"
+                  data-cursor="hand"
+                  data-open={s.open || undefined}
+                >
+                  <img
+                    src={model.icon}
+                    data-deepseek={s.switched || undefined}
+                    alt=""
+                  />
+                  {model.name}
                   <ChevronDown />
                 </span>
                 {compact && newChat}
               </header>
+              <Picker
+                open={s.open}
+                hovered={s.hovered}
+                compact={compact}
+                scrub={s.scrub}
+              />
               <div className="ur-greeting">
                 <img className="ur-wordmark" src={wordmark} alt="uRouter" />
                 <h2>Where to next, Guest?</h2>
               </div>
               <div className="ur-thread">
-                <div className="ur-question">{question}</div>
-                <div className="ur-answer">
-                  <div className="ur-author">
-                    <img src={provider} alt="" />
-                    GPT-4o Mini
-                  </div>
-                  <Stream className="ur-stream" text={answer} count={s.words} />
-                  <Copy
-                    className="ur-copy"
-                    data-visible={s.words === wordCount || undefined}
+                <div className="ur-thread-track">
+                  <div className="ur-question">{question}</div>
+                  <Reply
+                    text={answer}
+                    words={s.words}
+                    complete={firstComplete}
+                    model={originalModel}
                   />
+                  <div className="ur-followup" aria-hidden={!s.followupSent}>
+                    <div className="ur-question">{followup}</div>
+                    <Reply
+                      text={followupAnswer}
+                      words={s.followupWords}
+                      complete={followupComplete}
+                      model={nextModel}
+                    />
+                  </div>
                 </div>
               </div>
               <div className="ur-composer">
@@ -123,7 +266,7 @@ export default function URouterChat() {
                   data-typing=""
                   data-filled={!!s.draft || undefined}
                 >
-                  {s.draft || 'Message gpt-4o-mini'}
+                  {s.draft || `Message ${model.id}`}
                 </div>
                 <div className="ur-actions">
                   <Plus />
@@ -139,16 +282,22 @@ export default function URouterChat() {
                   </span>
                 </div>
               </div>
-              <span className="ur-caption">Earth Rotating</span>
+              <div className="ur-caption">
+                {firstComplete ? (
+                  <>
+                    <span>
+                      {followupComplete ? '$0.0005' : '$0.0003'} Spent
+                    </span>
+                    <span>
+                      {followupComplete ? '$0.0016' : '$0.0008'} Saved
+                    </span>
+                  </>
+                ) : !s.sent ? (
+                  <span className="ur-scene-name">Earth Rotating</span>
+                ) : null}
+              </div>
             </main>
           </div>
-        )
-        return compact ? (
-          chat
-        ) : (
-          <Window url="urouter.net" lights="grey" className="ur-window">
-            {chat}
-          </Window>
         )
       }}
     </Stage>

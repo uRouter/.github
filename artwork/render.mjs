@@ -22,11 +22,12 @@ async function render(browser, url, width, height, name) {
     viewport: { width, height },
     deviceScaleFactor: 1,
   })
+  page.on('pageerror', (error) => console.error(error))
   const frames = join(scratch, name)
   await mkdir(frames)
   try {
     await page.goto(url)
-    await page.waitForSelector('.ss-stage')
+    await page.waitForSelector('.ss-stage .ur-app')
     await page.evaluate(() =>
       Promise.all([...document.images].map((img) => img.decode())),
     )
@@ -34,16 +35,43 @@ async function render(browser, url, width, height, name) {
     let sent = false
     let returned = false
     let resetFrame
+    const milestones = new Set()
     // Four virtual frames per export frame preserve cursor and layout timing at 60 Hz.
-    for (let frame = 0; frame < 210; frame++) {
+    for (let frame = 0; frame < 360; frame++) {
       const state = await page.evaluate(async () => {
         await window.captureClock.step(4)
         return {
           sent: document.querySelector('.ur-app').hasAttribute('data-sent'),
           mark: document.querySelector('.ss-stage').getAttribute('data-mark'),
+          scrolled:
+            (document.querySelector('[data-target="models"]')?.scrollTop ?? 0) >
+            0,
+          history:
+            document
+              .querySelector(
+                '.ur-catalog-preview[data-show] [data-target="history-point"]',
+              )
+              ?.getBoundingClientRect().width > 0,
+          selected: document.querySelector('.ur-app').dataset.selectedModel,
+          followup: document
+            .querySelector('.ur-app')
+            .hasAttribute('data-followup'),
+          totals: document.querySelector('.ur-caption').innerText,
         }
       })
       sent ||= state.sent
+      if (state.mark === 'scroll-models' && state.scrolled)
+        milestones.add('scroll')
+      if (state.mark === 'price-history' && state.history)
+        milestones.add('history')
+      if (state.followup && state.selected === 'deepseek-v4.1-flash')
+        milestones.add('follow-up')
+      if (
+        state.followup &&
+        state.totals.includes('$0.0005 Spent') &&
+        state.totals.includes('$0.0016 Saved')
+      )
+        milestones.add('totals')
       await page.screenshot({
         path: join(frames, String(frame).padStart(3, '0') + '.png'),
       })
@@ -61,9 +89,9 @@ async function render(browser, url, width, height, name) {
         break
       }
     }
-    if (!returned)
+    if (!returned || milestones.size !== 4)
       throw new Error(
-        'The conversation did not finish and return to a new chat',
+        'The recording did not capture the picker, DeepSeek follow-up, and updated totals before the reset',
       )
     execFileSync(
       'ffmpeg',
@@ -90,10 +118,12 @@ async function render(browser, url, width, height, name) {
       Promise.all([...document.images].map((img) => img.decode())),
     )
     await page.evaluate(() => window.captureClock.step(40))
-    const visible = await page.locator('.ur-copy').getAttribute('data-visible')
+    const visible = await page
+      .locator('.ur-followup .ur-copy')
+      .getAttribute('data-visible')
     if (visible === null)
       throw new Error(
-        'The reduced-motion frame is missing the completed response',
+        'The reduced-motion frame is missing the completed DeepSeek response',
       )
     await page.screenshot({ path: join(scratch, name + '.png') })
   } finally {
